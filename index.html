@@ -1,0 +1,788 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>9:16 Travel Timeline Animator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: rgba(22, 27, 34, 0.85);
+      --panel-solid: #161b22;
+      --border: rgba(240, 246, 252, 0.1);
+      --border-strong: rgba(240, 246, 252, 0.18);
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #00f5d4;
+      --accent-2: #4cc9f0;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.35);
+      --amber-text: #fbbf24;
+      --danger: #ff595e;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(0, 245, 212, 0.06), transparent 60%),
+        radial-gradient(900px 500px at 85% 90%, rgba(155, 93, 229, 0.07), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* App Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 17, 23, 0.8);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00f5d4, #4cc9f0, #9b5de5);
+      display: grid;
+      place-items: center;
+      color: #0d1117;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 16px rgba(0, 245, 212, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .topbar-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+    }
+
+    .badge.live {
+      color: var(--accent);
+      border-color: rgba(0, 245, 212, 0.3);
+      background: rgba(0, 245, 212, 0.08);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) 410px;
+      gap: 24px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px 28px;
+      align-items: start;
+    }
+
+    /* Stage / Phone Frame */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      position: sticky;
+      top: 78px;
+    }
+
+    .phone-frame {
+      position: relative;
+      height: calc(100vh - 190px);
+      max-height: 780px;
+      min-height: 440px;
+      aspect-ratio: 9 / 16;
+      background: #05070a;
+      border-radius: 34px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 25px;
+      overflow: hidden;
+      position: relative;
+      background: #0a0d12;
+    }
+
+    #mapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Recording Overlay Pill */
+    .rec-indicator {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(255, 59, 48, 0.9);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      z-index: 10;
+    }
+
+    .rec-indicator.active {
+      display: flex;
+    }
+
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Transport Bar below Phone */
+    .transport {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn.primary {
+      background: var(--accent);
+      color: #0d1117;
+      border-color: var(--accent);
+    }
+
+    .icon-btn.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .scrub-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scrub-times {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0d1117;
+      box-shadow: 0 0 8px rgba(0, 245, 212, 0.5);
+      cursor: pointer;
+    }
+
+    /* Control Panel (Sidebar) */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(14px);
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Amber Notice Banner */
+    .notice-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .notice-banner svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(240, 246, 252, 0.22);
+      border-radius: 12px;
+      padding: 16px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(0, 245, 212, 0.05);
+    }
+
+    .dropzone p {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .dropzone span {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .upload-status {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--accent);
+      display: none;
+      line-height: 1.45;
+    }
+
+    .upload-status.show {
+      display: block;
+    }
+
+    .upload-status.warn {
+      color: var(--amber-text);
+    }
+
+    /* Form Controls */
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: #c9d1d9;
+      margin-bottom: 6px;
+    }
+
+    .field label strong {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .style-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: #c9d1d9;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .style-pill:hover {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .style-pill.active {
+      border-color: var(--accent);
+      background: rgba(0, 245, 212, 0.09);
+      color: var(--text);
+    }
+
+    .swatch-mini {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Export Button */
+    .btn-export {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, #00f5d4, #00bbf9);
+      color: #091016;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 6px 20px rgba(0, 245, 212, 0.22);
+    }
+
+    .btn-export:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-export:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .export-progress {
+      margin-top: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: none;
+    }
+
+    .export-progress.active {
+      display: block;
+    }
+
+    .export-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00f5d4, #4cc9f0);
+      transition: width 0.1s linear;
+    }
+
+    /* Trips Legend */
+    .legend-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .legend-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .legend-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+    }
+
+    .trip-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.025);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+    }
+
+    .trip-item:hover {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .trip-item.active {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--border-strong);
+    }
+
+    .trip-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .trip-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trip-meta .t-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trip-meta .t-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .trip-km {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #c9d1d9;
+      flex-shrink: 0;
+    }
+
+    /* Toast Message Box (No alert()) */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1c2128;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      .stage {
+        position: static;
+      }
+      .phone-frame {
+        height: 68vh;
+        max-height: 640px;
+        min-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">9:16</div>
+      <div>
+        <h1>Travel Timeline Animator</h1>
+        <span>Google Timeline.json &rarr; 1080&times;1920 Animated Video</span>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span class="badge live" id="tileStatusBadge">Free Map Tiles Ready</span>
+      <span class="badge">1080&times;1920 &bull; 30fps</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left: 9:16 Vertical Canvas Preview -->
+    <section class="stage">
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <canvas id="mapCanvas" width="1080" height="1920"></canvas>
+          <div class="rec-indicator" id="recIndicator">
+            <span class="rec-dot"></span>
+            <span id="recText">REC 0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <div class="transport-row">
+          <button class="icon-btn primary" id="playPauseBtn" title="Play / Pause">
+            <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+          </button>
+          <button class="icon-btn" id="replayBtn" title="Replay from start">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
+          <div class="scrub-wrap">
+            <input type="range" id="scrubSlider" min="0" max="1000" value="0" />
+            <div class="scrub-times">
+              <span id="timeElapsed">0.0s</span>
+              <span id="timeTotal">28.0s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Control Panel -->
+    <aside class="sidebar">
+      <!-- Subtle Amber Notice Banner -->
+      <div class="notice-banner" id="noticeBanner">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <div id="noticeText">
+          Loaded 13 featured trips from your uploaded file (Jul–Aug 2025). No 2026 entries were found and the file ends mid-record on Aug 9, 2025. Drop your full 2026 Timeline.json below to animate your 2026 trips.
+        </div>
+      </div>
+
+      <!-- Client-Side Timeline.json Uploader -->
+      <div class="card">
+        <div class="card-title">
+          <span>Import Timeline.json</span>
+          <span style="font-size:10px; color:var(--accent);">100% Local</span>
+        </div>
+        <div class="dropzone" id="dropzone">
+          <p>Drop Google Timeline.json here</p>
+          <span>or click to browse &bull; processed privately in browser</span>
+          <input type="file" id="fileInput" accept=".json,application/json" style="display:none;" />
+        </div>
+        <div class="upload-status" id="uploadStatus"></div>
+
+        <div class="field" id="yearFilterWrap" style="margin-top:12px; display:none;">
+          <label for="yearSelect">Filter Year</label>
+          <select id="yearSelect"></select>
+        </div>
+      </div>
+
+      <!-- Map & Animation Settings -->
+      <div class="card">
+        <div class="card-title">Style &amp; Camera</div>
+
+        <div class="field">
+          <label for="titleInput">Canvas Title</label>
+          <input type="text" id="titleInput" value="MY 2025 TRAVELS" maxlength="32" />
+        </div>
+
+        <div class="field">
+          <label>Free Map Style</label>
+          <div class="style-grid" id="styleGrid">
+            <button class="style-pill active" data-style="dark">
+              <span class="swatch-mini" style="background:#0e1621;"></span>Dark Neon
+            </button>
+            <button class="style-pill" data-style="light">
+              <span class="swatch-mini" style="background:#f1f5f9;"></span>Minimal Light
+            </button>
+            <button class="style-pill" data-style="voyager">
+              <span class="swatch-mini" style="background:#e9e4d4;"></span>Voyager Color
+            </button>
+            <button class="style-pill" data-style="osm">
+              <span class="swatch-mini" style="background:#b5d0d0;"></span>OpenStreetMap
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Camera Mode</label>
+          <div class="segmented" id="cameraToggle">
+            <button class="seg-btn active" data-cam="dynamic">Dynamic Follow</button>
+            <button class="seg-btn" data-cam="overview">Fixed Overview</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="du
